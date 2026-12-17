@@ -31,7 +31,7 @@ export default function RootLayout({ children }) {
         <link
           rel="preload"
           as="image"
-          href="/seasons/season-4/hero/topp.webp"
+          href="/seasons/season-4/hero/hero-season-4.webp"
           fetchPriority="high"
         />
       </head>

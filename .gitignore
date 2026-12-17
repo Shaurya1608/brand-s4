@@ -30,3 +30,8 @@ yarn-error.log*
 
 # typescript
 next-env.d.ts
+
+# Raw unoptimized source media folders (optimized assets live under /public/seasons/season-4/)
+/public/GLIMPS/
+/public/BRC_2026_Award_Images/
+/public/report/

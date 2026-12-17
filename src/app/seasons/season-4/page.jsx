@@ -24,6 +24,11 @@ import {
   Download,
   Play,
   Presentation,
+  Images,
+  Maximize2,
+  ChevronDown,
+  LayoutGrid,
+  Columns2,
 } from "lucide-react";
 import ArchiveNavbar from "@/components/ArchiveNavbar";
 import {
@@ -123,7 +128,12 @@ export default function Season4Page() {
   const [isGalleryOpen, setIsGalleryOpen] = useState(false);
   const [selectedImageIndex, setSelectedImageIndex] = useState(null);
   const [showScrollTop, setShowScrollTop] = useState(false);
+  const [visibleGlimpses, setVisibleGlimpses] = useState(13);
+  const [modalVisibleCount, setModalVisibleCount] = useState(24);
+  const [galleryDensity, setGalleryDensity] = useState("grid");
   const touchStartX = useRef(null);
+  const galleryScrollRef = useRef(null);
+  const gallerySentinelRef = useRef(null);
 
   useEffect(() => {
     const onScroll = () => {
@@ -143,6 +153,33 @@ export default function Season4Page() {
       document.body.style.overflow = "unset";
     };
   }, [isGalleryOpen, selectedImageIndex]);
+
+  useEffect(() => {
+    if (!isGalleryOpen || selectedImageIndex !== null) return;
+    const handleEsc = (e) => {
+      if (e.key === "Escape") setIsGalleryOpen(false);
+    };
+    window.addEventListener("keydown", handleEsc);
+    return () => window.removeEventListener("keydown", handleEsc);
+  }, [isGalleryOpen, selectedImageIndex]);
+
+  useEffect(() => {
+    if (!isGalleryOpen) {
+      setModalVisibleCount(24);
+      return;
+    }
+    if (modalVisibleCount >= glimpseImages.length || !gallerySentinelRef.current) return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setModalVisibleCount((c) => Math.min(c + 24, glimpseImages.length));
+        }
+      },
+      { root: galleryScrollRef.current, rootMargin: "400px" }
+    );
+    obs.observe(gallerySentinelRef.current);
+    return () => obs.disconnect();
+  }, [isGalleryOpen, modalVisibleCount]);
 
   useEffect(() => {
     if (selectedImageIndex === null) return;
@@ -652,20 +689,44 @@ export default function Season4Page() {
             </p>
           </motion.div>
 
+          {/* All Awardees Group Photo */}
+          {awardsData.groupPhoto && (
+            <motion.div
+              {...sectionReveal}
+              className="mb-8 sm:mb-10 rounded-2xl overflow-hidden border border-brand-primary/15 shadow-sm relative"
+            >
+              <img
+                src={awardsData.groupPhoto}
+                alt="BRAND R.Comm 2026 Awardees on Stage"
+                loading="lazy"
+                decoding="async"
+                className="aspect-[16/9] sm:aspect-[21/9] max-h-[420px] w-full object-cover object-center"
+              />
+              <div className="bg-gradient-to-t from-black/75 via-black/30 to-transparent px-4 sm:px-6 py-3 sm:py-4 absolute inset-x-0 bottom-0 flex items-center justify-between">
+                <span className="text-white text-xs sm:text-sm font-serif font-semibold tracking-wide">
+                  BRAND R.Comm 2026 Awardees on Stage
+                </span>
+                <span className="text-[#a3d95b] font-mono text-[10px] font-bold uppercase tracking-widest">
+                  26 Honours
+                </span>
+              </div>
+            </motion.div>
+          )}
+
           {/* Lifetime Achievement */}
           <motion.div
             {...sectionReveal}
             className="bg-brand-surface rounded-2xl overflow-hidden border border-brand-primary/10 mb-8 sm:mb-10 shadow-xs"
           >
             <div className="grid grid-cols-1 md:grid-cols-12">
-              <div className="md:col-span-4 min-h-[150px] sm:min-h-[180px] bg-gradient-to-br from-brand-primary/15 via-brand-surface to-brand-primary/5 flex items-center justify-center overflow-hidden">
+              <div className="md:col-span-5 aspect-[3/2] md:aspect-auto md:min-h-[240px] bg-gradient-to-br from-brand-primary/15 via-brand-surface to-brand-primary/5 flex items-center justify-center overflow-hidden">
                 {awardsData.lifetimeAchievement.image ? (
                   <img
                     src={awardsData.lifetimeAchievement.image}
                     alt={awardsData.lifetimeAchievement.winner}
                     loading="lazy"
                     decoding="async"
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover object-center"
                   />
                 ) : (
                   <div className="flex flex-col items-center text-center p-5 text-brand-primary">
@@ -676,15 +737,30 @@ export default function Season4Page() {
                   </div>
                 )}
               </div>
-              <div className="md:col-span-8 p-5 sm:p-6 md:p-8 flex flex-col justify-center text-center md:text-left">
-                <div className="text-brand-primary font-mono text-[10px] md:text-xs font-bold uppercase tracking-widest mb-1.5">
-                  {awardsData.lifetimeAchievement.eyebrow}
-                </div>
-                <h3 className="text-xl md:text-2xl font-serif font-bold text-brand-dark mb-1">
-                  {awardsData.lifetimeAchievement.winner}
-                </h3>
-                <div className="text-xs md:text-sm font-sans font-medium text-brand-primary/85">
-                  {awardsData.lifetimeAchievement.subtitle}
+              <div className="md:col-span-7 p-5 sm:p-6 md:p-8 flex flex-col justify-center text-center md:text-left">
+                <div className="flex flex-col md:flex-row md:items-start justify-between gap-3">
+                  <div>
+                    <div className="text-brand-primary font-mono text-[10px] md:text-xs font-bold uppercase tracking-widest mb-1.5">
+                      {awardsData.lifetimeAchievement.eyebrow}
+                    </div>
+                    <h3 className="text-xl md:text-2xl font-serif font-bold text-brand-dark mb-1">
+                      {awardsData.lifetimeAchievement.winner}
+                    </h3>
+                    <div className="text-xs md:text-sm font-sans font-medium text-brand-primary/85">
+                      {awardsData.lifetimeAchievement.subtitle}
+                    </div>
+                  </div>
+                  {awardsData.lifetimeAchievement.logo && (
+                    <div className="bg-white rounded-lg border border-brand-primary/15 px-3 py-1.5 shadow-2xs inline-flex items-center justify-center h-11 shrink-0 self-center md:self-start">
+                      <img
+                        src={awardsData.lifetimeAchievement.logo}
+                        alt={awardsData.lifetimeAchievement.subtitle}
+                        loading="lazy"
+                        decoding="async"
+                        className="max-h-7 max-w-[110px] w-auto object-contain"
+                      />
+                    </div>
+                  )}
                 </div>
                 {awardsData.lifetimeAchievement.desc && (
                   <p className="text-brand-dark/70 leading-relaxed text-xs md:text-sm mt-3">
@@ -695,105 +771,87 @@ export default function Season4Page() {
             </div>
           </motion.div>
 
-          {/* Jury-Choice Awards (10 Winners + Lifetime Achievement above = 11) */}
-          <div className="flex items-center justify-between border-b border-brand-primary/10 pb-2.5 mb-5">
-            <h3 className="text-base sm:text-lg md:text-xl font-serif font-bold text-brand-dark">
-              Jury-Choice Awards
-            </h3>
-            <span className="text-brand-primary font-mono text-[10px] md:text-xs uppercase tracking-widest font-bold">
-              {awardsData.juryChoiceAwards.length} Winners
-            </span>
-          </div>
-
-          <motion.div
-            {...sectionReveal}
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4 md:gap-5 mb-10 sm:mb-12"
-          >
-            {awardsData.juryChoiceAwards.map((award, i) => (
-              <div
-                key={i}
-                className="bg-brand-surface rounded-2xl overflow-hidden border border-brand-primary/10 group hover:border-brand-primary/50 hover:-translate-y-0.5 transition-all duration-300"
-              >
-                {award.image && (
-                  <div className="h-44 md:h-52 overflow-hidden bg-white">
-                    <img
-                      src={award.image}
-                      alt={award.title}
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
-                    />
-                  </div>
-                )}
-                <div className="p-4 sm:p-5">
-                  <div className="text-brand-primary font-mono text-[9px] md:text-[10px] font-bold uppercase tracking-widest mb-1">
-                    {award.category}
-                  </div>
-                  <h4 className="text-base font-serif font-bold text-brand-dark mb-1 leading-snug">
-                    {award.title}
-                  </h4>
-                  <div className="text-xs font-sans font-medium text-brand-primary/90">
-                    {award.winner}
-                  </div>
-                  {award.desc && (
-                    <p className="text-brand-dark/60 text-[11px] leading-relaxed mt-2">
-                      {award.desc}
-                    </p>
-                  )}
-                </div>
+          {/* Jury-Choice & Nomination-Based Awards */}
+          {[
+            {
+              heading: "Jury-Choice Awards",
+              items: awardsData.juryChoiceAwards,
+              mbClass: "mb-10 sm:mb-12",
+            },
+            {
+              heading: "Nomination-Based Awards",
+              items: awardsData.nominationAwards,
+              mbClass: "",
+            },
+          ].map((group) => (
+            <React.Fragment key={group.heading}>
+              <div className="flex items-center justify-between border-b border-brand-primary/10 pb-2.5 mb-5">
+                <h3 className="text-base sm:text-lg md:text-xl font-serif font-bold text-brand-dark">
+                  {group.heading}
+                </h3>
+                <span className="text-brand-primary font-mono text-[10px] md:text-xs uppercase tracking-widest font-bold">
+                  {group.items.length} Winners
+                </span>
               </div>
-            ))}
-          </motion.div>
 
-          {/* Nomination-Based Awards (15 Winners) */}
-          <div className="flex items-center justify-between border-b border-brand-primary/10 pb-2.5 mb-5">
-            <h3 className="text-base sm:text-lg md:text-xl font-serif font-bold text-brand-dark">
-              Nomination-Based Awards
-            </h3>
-            <span className="text-brand-primary font-mono text-[10px] md:text-xs uppercase tracking-widest font-bold">
-              {awardsData.nominationAwards.length} Winners
-            </span>
-          </div>
-
-          <motion.div
-            {...sectionReveal}
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4 md:gap-5"
-          >
-            {awardsData.nominationAwards.map((award, i) => (
-              <div
-                key={i}
-                className="bg-brand-surface rounded-2xl overflow-hidden border border-brand-primary/10 group hover:border-brand-primary/50 hover:-translate-y-0.5 transition-all duration-300"
+              <motion.div
+                {...sectionReveal}
+                className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4 md:gap-5 ${group.mbClass}`}
               >
-                {award.image && (
-                  <div className="h-44 md:h-52 overflow-hidden bg-white">
-                    <img
-                      src={award.image}
-                      alt={award.title}
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
-                    />
+                {group.items.map((award, i) => (
+                  <div
+                    key={i}
+                    className="bg-brand-surface rounded-2xl overflow-hidden border border-brand-primary/10 group hover:border-brand-primary/50 hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex flex-col"
+                  >
+                    {award.image && (
+                      <div className="aspect-[3/2] w-full overflow-hidden bg-[#183815]/5 relative">
+                        <img
+                          src={award.image}
+                          alt={award.title}
+                          loading="lazy"
+                          decoding="async"
+                          className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                        />
+                      </div>
+                    )}
+                    <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+                      <div className="flex items-start justify-between gap-3 mb-2">
+                        <div className="min-w-0">
+                          <div className="text-brand-primary font-mono text-[9px] md:text-[10px] font-bold uppercase tracking-widest mb-1">
+                            {award.category}
+                          </div>
+                          <h4 className="text-base font-serif font-bold text-brand-dark leading-snug">
+                            {award.title}
+                          </h4>
+                        </div>
+                        {award.logo && (
+                          <div className="bg-white rounded-lg border border-brand-primary/15 px-2 py-1.5 shadow-2xs shrink-0 flex items-center justify-center h-10 sm:h-11 w-[88px] sm:w-[96px]">
+                            <img
+                              src={award.logo}
+                              alt={`${award.winner} logo`}
+                              loading="lazy"
+                              decoding="async"
+                              className="max-h-7 sm:max-h-8 max-w-full w-auto object-contain"
+                            />
+                          </div>
+                        )}
+                      </div>
+                      <div>
+                        <div className="text-xs font-sans font-semibold text-brand-primary/90 leading-snug">
+                          {award.winner}
+                        </div>
+                        {award.desc && (
+                          <p className="text-brand-dark/60 text-[11px] leading-relaxed mt-2">
+                            {award.desc}
+                          </p>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                )}
-                <div className="p-4 sm:p-5">
-                  <div className="text-brand-primary font-mono text-[9px] md:text-[10px] font-bold uppercase tracking-widest mb-1">
-                    {award.category}
-                  </div>
-                  <h4 className="text-base font-serif font-bold text-brand-dark mb-1 leading-snug">
-                    {award.title}
-                  </h4>
-                  <div className="text-xs font-sans font-medium text-brand-primary/90">
-                    {award.winner}
-                  </div>
-                  {award.desc && (
-                    <p className="text-brand-dark/60 text-[11px] leading-relaxed mt-2">
-                      {award.desc}
-                    </p>
-                  )}
-                </div>
-              </div>
-            ))}
-          </motion.div>
+                ))}
+              </motion.div>
+            </React.Fragment>
+          ))}
         </div>
       </section>
 
@@ -1021,61 +1079,139 @@ export default function Season4Page() {
       {/* 8. Glimpses (Photo Gallery) */}
       <section
         id="glimpses"
-        className="cv-auto py-12 md:py-16 bg-brand-surface text-brand-dark border-t border-brand-primary/10"
+        className="cv-auto py-12 sm:py-16 md:py-20 bg-brand-surface text-brand-dark border-t border-brand-primary/10"
       >
-        <div className="max-w-5xl mx-auto px-4 sm:px-6">
-          <motion.div {...sectionReveal} className="mb-7 sm:mb-8 text-center md:text-left">
-            <div className="text-brand-primary font-mono text-xs font-bold uppercase tracking-widest mb-1.5">
-              {glimpseMeta.eyebrow}
-            </div>
-            <h2 className="text-2xl md:text-3xl font-serif font-bold text-brand-dark mb-1.5">
-              {glimpseMeta.heading}
-            </h2>
-            <p className="text-xs sm:text-sm text-brand-dark/70">
-              {glimpseMeta.subline}
-            </p>
-          </motion.div>
-
+        <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <motion.div
             {...sectionReveal}
-            className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4 lg:gap-6"
+            className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-7 sm:mb-9"
+          >
+            <div className="text-center md:text-left">
+              <div className="text-brand-primary font-mono text-xs font-bold uppercase tracking-widest mb-1.5">
+                {glimpseMeta.eyebrow}
+              </div>
+              <h2 className="text-2xl sm:text-3xl md:text-4xl font-serif font-bold text-[#183815] mb-1.5">
+                {glimpseMeta.heading}
+              </h2>
+              <p className="text-xs sm:text-sm md:text-base text-brand-dark/70 max-w-2xl">
+                {glimpseMeta.subline}
+              </p>
+            </div>
+
+            <div className="flex items-center justify-center md:justify-end gap-2.5 shrink-0">
+              <span className="inline-flex items-center px-3 py-1.5 rounded-full bg-white/90 border border-brand-primary/15 text-[#2d5a27] font-mono text-[11px] font-bold uppercase tracking-wider shadow-2xs">
+                {glimpseImages.length} Photos
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsGalleryOpen(true)}
+                className="bg-[#183815] hover:bg-brand-primary text-white rounded-full px-4 py-2 text-xs font-semibold inline-flex items-center gap-2 transition-colors shadow-sm cursor-pointer"
+              >
+                <Images className="w-3.5 h-3.5" />
+                <span>View Full Gallery</span>
+              </button>
+            </div>
+          </motion.div>
+
+          {/* Featured Bento Mosaic (First 5 Photos) */}
+          <motion.div
+            {...sectionReveal}
+            className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-3 sm:mb-4"
           >
             {glimpseImages.slice(0, 5).map((item, index) => (
               <div
                 key={index}
                 onClick={() => setSelectedImageIndex(index)}
-                className="group relative h-[140px] sm:h-[180px] md:h-[210px] rounded-xl sm:rounded-2xl overflow-hidden cursor-pointer shadow-md"
+                className={`cv-tile ${
+                  index === 0
+                    ? "col-span-2 lg:row-span-2 aspect-[16/10] lg:aspect-auto lg:h-full min-h-[220px] sm:min-h-[280px]"
+                    : "aspect-[4/3]"
+                } rounded-2xl overflow-hidden cursor-pointer relative group shadow-sm border border-brand-primary/10 hover:border-brand-primary/40 transition-colors duration-200`}
               >
                 <img
                   src={item.thumb}
                   alt={`Summit glimpse ${index + 1}`}
                   loading="lazy"
                   decoding="async"
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  className={`w-full h-full object-cover ${
+                    item.portrait ? "object-top" : "object-center"
+                  } transition-transform duration-300 group-hover:scale-105`}
                 />
-              </div>
-            ))}
-
-            {/* 6th Card: VIEW GALLERY */}
-            {glimpseImages[5] && (
-              <div
-                onClick={() => setIsGalleryOpen(true)}
-                className="group relative h-[140px] sm:h-[180px] md:h-[210px] rounded-xl sm:rounded-2xl overflow-hidden cursor-pointer shadow-md flex items-center justify-center"
-              >
-                <img
-                  src={glimpseImages[5].thumb}
-                  alt="View full gallery"
-                  loading="lazy"
-                  decoding="async"
-                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 opacity-80"
-                />
-                <div className="absolute inset-0 bg-white/40 group-hover:bg-white/20 transition-colors duration-300" />
-                <div className="relative z-10 bg-[#5b8a41] hover:bg-[#4d7836] text-white px-4 sm:px-6 py-2 sm:py-2.5 rounded font-bold text-[11px] sm:text-sm tracking-wide transition-colors duration-300 shadow-md">
-                  VIEW GALLERY
+                <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none" />
+                <div className="absolute bottom-3 right-3 w-8 h-8 rounded-full bg-white/90 text-[#183815] flex items-center justify-center shadow-md opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
+                  <Maximize2 className="w-3.5 h-3.5" />
                 </div>
               </div>
-            )}
+            ))}
           </motion.div>
+
+          {/* Secondary Centered Grid */}
+          {glimpseImages.length > 5 && (
+            <motion.div
+              {...sectionReveal}
+              className="flex flex-wrap justify-center gap-3 sm:gap-4"
+            >
+              {glimpseImages.slice(5, visibleGlimpses).map((item, idx) => (
+                <div
+                  key={idx + 5}
+                  onClick={() => setSelectedImageIndex(5 + idx)}
+                  className="cv-tile w-[calc(50%-0.375rem)] sm:w-[calc(33.333%-0.667rem)] lg:w-[calc(25%-0.75rem)] aspect-[4/3] rounded-xl sm:rounded-2xl overflow-hidden cursor-pointer relative group shadow-sm border border-brand-primary/10 hover:border-brand-primary/40 transition-colors duration-200"
+                >
+                  <img
+                    src={item.thumb}
+                    alt={`Summit glimpse ${5 + idx + 1}`}
+                    loading="lazy"
+                    decoding="async"
+                    className={`w-full h-full object-cover ${
+                      item.portrait ? "object-top" : "object-center"
+                    } transition-transform duration-300 group-hover:scale-105`}
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none" />
+                  <div className="absolute bottom-2.5 right-2.5 w-7 h-7 rounded-full bg-white/90 text-[#183815] flex items-center justify-center shadow-md opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
+                    <Maximize2 className="w-3 h-3" />
+                  </div>
+                </div>
+              ))}
+            </motion.div>
+          )}
+
+          {/* Bottom Gallery Actions */}
+          <div className="mt-8 sm:mt-10 flex flex-wrap items-center justify-center gap-3">
+            {visibleGlimpses < glimpseImages.length && (
+              <button
+                type="button"
+                onClick={() =>
+                  setVisibleGlimpses((v) => Math.min(v + 16, glimpseImages.length))
+                }
+                className="bg-white hover:bg-[#183815] text-[#183815] hover:text-white border border-brand-primary/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/50 rounded-full px-6 py-2.5 text-xs sm:text-sm font-semibold shadow-sm transition-colors duration-200 cursor-pointer inline-flex items-center gap-2"
+              >
+                <span>
+                  Load More Photos (+
+                  {Math.min(16, glimpseImages.length - visibleGlimpses)} of{" "}
+                  {glimpseImages.length - visibleGlimpses} left)
+                </span>
+                <ChevronDown className="w-4 h-4" />
+              </button>
+            )}
+            {visibleGlimpses > 13 && (
+              <button
+                type="button"
+                onClick={() => setVisibleGlimpses(13)}
+                className="bg-white hover:bg-[#183815] text-[#183815] hover:text-white border border-brand-primary/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/50 rounded-full px-5 py-2.5 text-xs sm:text-sm font-semibold shadow-sm transition-colors duration-200 cursor-pointer inline-flex items-center gap-2"
+              >
+                <span>Show Less</span>
+                <ChevronDown className="w-4 h-4 rotate-180" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setIsGalleryOpen(true)}
+              className="bg-[#183815] hover:bg-brand-primary text-white rounded-full px-6 py-2.5 text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors duration-200 shadow-sm cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/50"
+            >
+              <Images className="w-4 h-4" />
+              <span>View Full Gallery</span>
+            </button>
+          </div>
         </div>
       </section>
 
@@ -1086,44 +1222,125 @@ export default function Season4Page() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-[100] flex flex-col bg-white"
+            transition={{ duration: 0.16 }}
+            className="fixed inset-0 z-[100] flex flex-col bg-[#0d190c] text-white"
           >
-            <div className="relative z-10 flex items-center justify-between px-4 sm:px-6 py-4 border-b border-gray-100 bg-white/95 backdrop-blur-md sticky top-0">
+            <div className="flex items-center justify-between gap-4 px-4 sm:px-8 py-4 border-b border-white/10 bg-[#0d190c] sticky top-0 z-20">
               <div>
-                <h3 className="font-serif text-xl sm:text-2xl text-brand-dark font-bold">
+                <div className="text-[#a3d95b] font-mono text-[10px] font-bold uppercase tracking-[0.2em] mb-1">
+                  BRAND R.COMM 2026 • PHOTO ARCHIVE
+                </div>
+                <h3 className="font-serif text-xl sm:text-2xl md:text-3xl font-bold text-white leading-tight">
                   Season 4 Event Gallery
                 </h3>
-                <p className="text-[10px] sm:text-xs text-brand-dark/60 font-medium mt-0.5 uppercase tracking-widest">
-                  {glimpseImages.length} Photos
+                <p className="text-[11px] sm:text-xs text-white/65 font-medium mt-0.5">
+                  {glimpseImages.length} Photos • Click any photo to view fullscreen
                 </p>
               </div>
-              <button
-                onClick={() => setIsGalleryOpen(false)}
-                aria-label="Close Gallery"
-                className="p-2 bg-gray-100 hover:bg-gray-200 rounded-full transition-colors text-gray-700 cursor-pointer"
-              >
-                <X className="w-5 h-5 sm:w-6 sm:h-6" />
-              </button>
+
+              <div className="flex items-center gap-2.5 shrink-0">
+                <div className="bg-white/10 border border-white/15 rounded-full p-1 hidden sm:inline-flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setGalleryDensity("grid")}
+                    aria-label="4-column grid view"
+                    className={`p-1.5 rounded-full transition-colors cursor-pointer ${
+                      galleryDensity === "grid"
+                        ? "bg-brand-primary text-white"
+                        : "text-white/70 hover:text-white"
+                    }`}
+                  >
+                    <LayoutGrid className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setGalleryDensity("large")}
+                    aria-label="2-column large view"
+                    className={`p-1.5 rounded-full transition-colors cursor-pointer ${
+                      galleryDensity === "large"
+                        ? "bg-brand-primary text-white"
+                        : "text-white/70 hover:text-white"
+                    }`}
+                  >
+                    <Columns2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setIsGalleryOpen(false)}
+                  aria-label="Close Gallery"
+                  className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-medium transition-colors cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                  <span className="hidden sm:inline">Close</span>
+                </button>
+              </div>
             </div>
 
-            <div className="relative z-10 flex-1 overflow-y-auto p-4 sm:p-8 max-w-7xl mx-auto w-full">
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4">
-                {glimpseImages.map((item, idx) => (
+            <div
+              ref={galleryScrollRef}
+              className="gallery-scroll flex-1 overflow-y-auto px-4 sm:px-8 py-6 sm:py-8"
+            >
+              <div
+                className={`max-w-7xl mx-auto grid ${
+                  galleryDensity === "large"
+                    ? "grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6"
+                    : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5"
+                }`}
+              >
+                {glimpseImages.slice(0, modalVisibleCount).map((item, idx) => (
                   <div
                     key={idx}
                     onClick={() => setSelectedImageIndex(idx)}
-                    className="group relative aspect-[4/3] rounded-xl overflow-hidden cursor-pointer shadow-sm hover:shadow-md transition-all"
+                    className="cv-tile group relative aspect-[4/3] rounded-xl sm:rounded-2xl overflow-hidden cursor-pointer bg-white/5 border border-white/10 hover:border-[#a3d95b]/70 transition-colors duration-200"
                   >
                     <img
                       src={item.thumb}
                       alt={`Gallery photo ${idx + 1}`}
                       loading="lazy"
                       decoding="async"
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      className={`w-full h-full object-cover ${
+                        item.portrait ? "object-top" : "object-center"
+                      } group-hover:scale-105 transition-transform duration-300`}
                     />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none" />
+                    <span className="absolute bottom-2.5 left-2.5 font-mono text-[10px] bg-black/75 text-white/90 px-2 py-0.5 rounded-full pointer-events-none">
+                      {String(idx + 1).padStart(2, "0")}
+                    </span>
+                    <div className="absolute bottom-2.5 right-2.5 w-7 h-7 rounded-full bg-white/90 text-[#183815] flex items-center justify-center shadow-md opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
+                      <Maximize2 className="w-3.5 h-3.5" />
+                    </div>
                   </div>
                 ))}
+              </div>
+
+              <div
+                ref={gallerySentinelRef}
+                className="mt-6 flex flex-col items-center justify-center gap-2 py-4"
+              >
+                {modalVisibleCount < glimpseImages.length ? (
+                  <>
+                    <span className="text-xs font-mono text-white/60">
+                      Showing {modalVisibleCount} of {glimpseImages.length} photos
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setModalVisibleCount((c) =>
+                          Math.min(c + 24, glimpseImages.length)
+                        )
+                      }
+                      className="px-5 py-2 rounded-full bg-white/10 hover:bg-brand-primary border border-white/15 text-xs font-semibold text-white transition-colors cursor-pointer"
+                    >
+                      Load More Photos
+                    </button>
+                  </>
+                ) : (
+                  <span className="text-xs font-mono text-white/50">
+                    All {glimpseImages.length} photos loaded
+                  </span>
+                )}
               </div>
             </div>
           </motion.div>

@@ -112,3 +112,22 @@ body {
   content-visibility: auto;
   contain-intrinsic-size: auto 700px;
 }
+
+.cv-tile {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 220px;
+  contain: layout paint style;
+}
+
+.gallery-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #4a7028 #0d190c;
+  overscroll-behavior: contain;
+}
+.gallery-scroll::-webkit-scrollbar-track {
+  background: #0d190c;
+}
+.gallery-scroll::-webkit-scrollbar-thumb {
+  background: #4a7028;
+  border: 2px solid #0d190c;
+}
