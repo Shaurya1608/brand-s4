@@ -425,7 +425,7 @@ export default function Season4Page() {
                   alt="BRAND R.Comm Stage"
                   loading="lazy"
                   decoding="async"
-                  className="w-full h-52 sm:h-64 md:h-72 object-cover group-hover:scale-105 transition-transform duration-500"
+                  className="w-full h-52 sm:h-64 md:h-72 object-cover object-[center_30%] group-hover:scale-105 transition-transform duration-500"
                 />
               </div>
             </div>

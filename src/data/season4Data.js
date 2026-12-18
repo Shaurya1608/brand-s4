@@ -33,8 +33,8 @@ export const themeContent = {
     role: "Founder & Managing Partner, Snail Integral",
     image: "/seasons/season-4/founder/Mr. Amit BK Khare.webp",
   },
-  // [TO BE UPDATED with Season 4 stage photo]
-  stagePhoto: "/seasons/season-4/hero/IMG_5631.webp",
+  // Season 4 inaugural stage photo
+  stagePhoto: "/seasons/season-4/hero/theme-stage-season-4.webp",
 };
 
 export const stats = [
